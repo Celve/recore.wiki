@@ -2,7 +2,7 @@
 
 ## Spin Lock
 
-The spin lock is implemented with `AtomicBool` in Rust. The code is listed as follows. 
+The spin lock is implemented with `AtomicBool` in Rust. The code is listed as follows.
 
 ```rs
 #[derive(Default, Debug)]

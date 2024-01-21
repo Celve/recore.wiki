@@ -2,7 +2,7 @@
 
 ## UART Initialization
 
-In the initialization of UART, we do these things in sequence: 
+In the initialization of UART, we do these things in sequence:
 
 1. Set maximum speed of 38.4K for LSB.
 2. Set maximum speed of 38.4K for MSB.
@@ -19,6 +19,6 @@ When there is a read request, we first check whether there is data in the read b
 
 ## UART Output
 
-Because the FIFO is enabled in the intialization, therefore a write buffer is not implemented. 
+Because the FIFO is enabled in the intialization, therefore a write buffer is not implemented.
 
-Due to the practicality, we spin when there is no enough space in the queue until it's available. No interrupt is introduced here. 
+Due to the practicality, we spin when there is no enough space in the queue until it's available. No interrupt is introduced here.

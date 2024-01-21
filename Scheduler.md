@@ -1,12 +1,12 @@
 # Scheduler
 
-The scheduler that the OS adopts is a CFS scheduler. 
+The scheduler that the OS adopts is a CFS scheduler.
 
 ## Scheduling Strategy
 
-The basic structure that represents the information about scheduling is `struct TaskTime`, which is comprised of: 
+The basic structure that represents the information about scheduling is `struct TaskTime`, which is comprised of:
 
-```rust 
+```rust
 pub struct TaskTime {
     // CFS related
     vruntime: usize,
@@ -26,7 +26,7 @@ The scheduler assigns each task a virtual runtime, which is the time that the ta
 
 ## PELT
 
-PELT is used to track the occupancy rate of the CPU in a period of time, which is used to measure the type of the task, whether it is an interactive task or a batch task. 
+PELT is used to track the occupancy rate of the CPU in a period of time, which is used to measure the type of the task, whether it is an interactive task or a batch task.
 
 The scheduler will try its best to balance the load of different CPU, and the balancing method is described as:
 

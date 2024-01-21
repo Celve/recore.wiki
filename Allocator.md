@@ -19,29 +19,33 @@ pub struct FrameAllocator {
 
 Hence, we only need to setup `start` and `end` for initialization.
 
-### Allocation
+### Allocation of Frame Allocator
 
-For allocation, it gets the page when the `recycled` is not empty. Otherwise, it gets the one by adding `1` to `start`.
+For allocation, it gets the page from `recycled` when it is not empty. Otherwise, it gets the one by adding `1` to `start`.
 
-### Deallocation
+### Deallocation of Frame Allocator
 
 The deallocation is done by adding the page number to `recycled`. The deallocation is automatically done by implementing the `Drop` trait for `Frame`, which implies the idea of RAII.
 
+### More Caveats About `Vec`
+
+When we're using dynamic data structures provided by Rust like `Vec`, we need to make sure that we have provided a correct implementation of global allocator to the Rust language. It's provided by adding `#[global_allocator]` before the instance initialization. In this project, it's done in the `kernel/src/mem/slab/mod.rs`, which would be covered later.
+
 ## Buddy allocator
 
-Buddy allocator is the heap allocator in kernel program. To distinguish it from the slab allocator, its smallest allocation granularity is 4kb. It locates at `allocator/src/buddy_allocator.rs`. 
+Buddy allocator is the heap allocator in kernel program. To distinguish it from the slab allocator, its smallest allocation granularity is 4kb. It locates at `allocator/src/buddy_allocator.rs`.
 
-It needs a contiuous memory space to initialize. 
+In this project's design, heap is different with the space from program end to memory end. There two different spaces are entirely different. Both of them require a continuous space for allocation.
 
-### Allocation
+### Allocation of Buddy Allocator
 
-The buddy allocator contains a series of implicit linked lists, each of which corresponds to different size of the power of 2. 
+The buddy allocator contains a series of implicit linked lists, each of which corresponds to different size of the power of 2.
 
-For allocation, we identify the eligible linked list, trying to find one block of memory to allocate. If there is none, we need to traverse up the linked list to find an available block. Then, we split it up to the proper size for the request of allocation. 
+For allocation, we identify the eligible linked list, trying to find one block of memory to allocate. If there is none, we need to traverse up the linked list to find an available block, which is bigger than the space we want. Then, we split it up to the proper size for the request of allocation.
 
-### Deallocation
+### Deallocation of Buddy Allocator
 
-We simply put the block back to its linked list. If there is a adjacent one, we merge it and put it to the linked list in the next level. We repeat this process for the emergent block until there is no adjancent block for it. 
+We simply put the block back to its linked list. If there is a adjacent one, we merge it and put it to the linked list in the next level. We repeat this process for the emergent block until there is no adjancent block for it.
 
 ## Slab Allocator
 
@@ -49,9 +53,9 @@ Actually I implement the slub allocator. Generally speaking, slab always conflat
 
 It locates in `kernel/src/heap/slab_allocator.rs`. Basically, it doesn't need any kind of initialization, because it gets pages from the buddy allocator.
 
-### Allocation
+### Allocation of Slab Allocator
 
-The allocation of slab allocator is basically the allocation inside one page. Likewise, the granularity of slab allocation ranges from 1 byte to 4096 bytes, with the gradient of the power of 2. 
+The allocation of slab allocator is basically the allocation inside one page. Likewise, the granularity of slab allocation ranges from 1 byte to 4096 bytes, with the gradient of the power of 2.
 
 The basic structure of slab allocator is
 
@@ -74,14 +78,16 @@ pub struct Cache {
 }
 ```
 
-As its name, it's a real cache for pages allocated from buddy allocator. The field `curr` contains only one page that is unfilled or half-filled. The field `next` represents a linked list of page, in which the pages are all half-filled.
+As its name, it's a real cache for pages allocated from buddy allocator. The field `curr` contains only one page that is unfilled or half-filled. Half-filled means that some spaces in this page have been allocated. The field `next` represents a linked list of page, in which the pages are all half-filled.
 
-The slab allocator fetches space from it to allocate. When there is no room for allocation inside the page, the `curr` is simply thrown away. The allocator then fetches a page from the linked list from `next` or by allocation of buddy allocator. 
+So the idea of slab allocator is simple. The field `next` maintains all pages that have both allocated spaces and unallocated spaces, and thus cannot be deallocated. the field `curr` maintains the page that is used for allocation currently.
 
-### Deallocation
+The slab allocator fetches space from it to allocate. When there is no room for allocation inside the page, the `curr` is simply thrown away. The allocator then fetches a page from the linked list from `next` or by allocation of buddy allocator.
 
-We use the pointer to locate the page it belongs to, whether it's a page inside the `next` linked list, a page that `curr` represents, or an already thrown-away full page. 
+### Deallocation of Slab Allocator
 
-If it belongs to a full page, we need to add it back to the `next` linked list. 
+We use the pointer to locate the page it belongs to, whether it's a page inside the `next` linked list, a page that `curr` represents, or an already thrown-away full page.
+
+If it belongs to a full page, we need to add it back to the `next` linked list.
 
 When the join results in the occurence of a unfilled page, it should be deallocated by buddy allocator.
